@@ -5,7 +5,7 @@ local Window = Nocturn:CreateWindow({
 })
 
 local MainTab = Window:CreateTab("Main", "component")
-local SettingsTab = Window:CreateTab("Settings", "code")
+local SettingsTab = Window:CreateTab("Settings", "power")
 
 local MainSection = MainTab:CreateSection("General")
 
