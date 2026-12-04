@@ -1,18 +1,13 @@
 -- Nocturn UI | Core Icons Module
 return function(Context: { [string]: any })
 	local Icon = {
-		open = "rbxassetid://100744567525223",
-		logo = "rbxassetid://122926744824622",
 		arrowLeft = "rbxassetid://92473583511724",
 		arrowRight = "rbxassetid://73780377692148",
 		arrowUp = "rbxassetid://117796781690923",
 		arrowDown = "rbxassetid://136612013728069",
-		close = "rbxassetid://110786993356448",
 		minimal = "rbxassetid://118026365011536",
 		maximize = "rbxassetid://134243273101015",
 		search = "rbxassetid://121018724060431",
-		checklist = "rbxassetid://93898873302694",
-		code = "rbxassetid://76469526004628",
 		clear = "rbxassetid://115818216820315",
 		copy = "rbxassetid://78979572434545",
 		click = "rbxassetid://107150227368485",
