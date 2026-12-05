@@ -14,7 +14,6 @@ Nocturn UI is a dark-themed modular UI library for Roblox featuring smooth page 
 ---
 
 ## Quick Start
-
 ### Load Library
 
 ```lua
@@ -62,15 +61,6 @@ Nocturn-UI/
 - **`core/`** — Environment & service resolution (`Environment.lua`), hex color & typography tokens (`Theme.lua`), 1,731 Lucide icon mappings (`Icons.lua`), instance/tween helpers (`Utilities.lua`), previous-instance cleanup (`Cleanup.lua`), `RightShift` / touch gesture visibility controller (`ShortcutController.lua`), and toast notifications (`Notify.lua`).
 - **`ui/`** — Base ScreenGui & window layout (`BaseUI.lua`), slide page transitions with history stack (`Navigator.lua`), and the `Window` / `Tab` / `Section` API (`Library.lua`).
 - **`components/`** — All 12 interactive UI components registered with layout, search, visibility, corner rounding, and cleanup (`Components.lua`).
-
----
-
-## Typography
-
-Nocturn UI uses Roblox `BuilderSans` fonts consistently across windows, components, and notifications:
-
-- **`Enum.Font.BuilderSansMedium`** — Titles, primary labels, buttons, inputs, headers, and emphasized elements.
-- **`Enum.Font.BuilderSans`** — Body text, descriptions, placeholders, and secondary text.
 
 ---
 
@@ -312,7 +302,7 @@ customBlock:CreateTextLabel({
 
 ---
 
-## Notifications (`Notify` & `SetNotify`)
+## Notifications (`Notify` and `SetNotify`)
 
 ### Sending Notifications
 
@@ -382,9 +372,9 @@ Unrecognized icon values automatically fall back to `component` (`rbxassetid://1
 
 ## Credits
 
-- Create UI Nocturn
+- Create UI Nocturn - @Nocturn032_ on Discord
 - Lucide Icons
-- NoyaUI Notify
+- Notify Made by @C00l_Ch4os on Roblox, @torawa_noya / @niroko_kinawa On Discord
 
 ---
 
