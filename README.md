@@ -1,6 +1,6 @@
 # Nocturn UI
 
-![Nocturn UI Preview](PREVIEW_IMAGE_URL)
+![Nocturn UI Preview](https://files.catbox.moe/l5ape4.png)
 
 ![Lua](https://img.shields.io/badge/Language-Lua%20%2F%20Luau-blue.svg)
 ![Roblox](https://img.shields.io/badge/Platform-Roblox-black.svg)
