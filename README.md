@@ -1,10 +1,15 @@
 # Nocturn UI
 
+![Nocturn UI Preview](PREVIEW_IMAGE_URL)
+
 ![Lua](https://img.shields.io/badge/Language-Lua%20%2F%20Luau-blue.svg)
 ![Roblox](https://img.shields.io/badge/Platform-Roblox-black.svg)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
 
 Nocturn UI is a dark-themed modular UI library for Roblox featuring smooth page navigation, real-time search filtering, keyboard/touch shortcut controls, automatic instance cleanup, a connected notification pipeline (`Notify` / `SetNotify`), and 12 interactive components.
+
+- **`main.lua`** — Main entry point that loads all modules in order via `game:HttpGet` + `loadstring` and returns `Context.Library`.
+- **`example.lua`** — Complete usage example demonstrating every component, custom UI block, navigation, and notification flow.
 
 ---
 
@@ -33,7 +38,7 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/Edvxtrykkkkk/Nocturn-
 ```text
 Nocturn-UI/
 ├── main.lua
-├── main_example.lua
+├── example.lua
 ├── core/
 │   ├── Environment.lua
 │   ├── Theme.lua
@@ -52,6 +57,21 @@ Nocturn-UI/
 └── README.md
 ```
 
+### Module Overview
+
+- **`core/`** — Environment & service resolution (`Environment.lua`), hex color & typography tokens (`Theme.lua`), 1,731 Lucide icon mappings (`Icons.lua`), instance/tween helpers (`Utilities.lua`), previous-instance cleanup (`Cleanup.lua`), `RightShift` / touch gesture visibility controller (`ShortcutController.lua`), and toast notifications (`Notify.lua`).
+- **`ui/`** — Base ScreenGui & window layout (`BaseUI.lua`), slide page transitions with history stack (`Navigator.lua`), and the `Window` / `Tab` / `Section` API (`Library.lua`).
+- **`components/`** — All 12 interactive UI components registered with layout, search, visibility, corner rounding, and cleanup (`Components.lua`).
+
+---
+
+## Typography
+
+Nocturn UI uses Roblox `BuilderSans` fonts consistently across windows, components, and notifications:
+
+- **`Enum.Font.BuilderSansMedium`** — Titles, primary labels, buttons, inputs, headers, and emphasized elements.
+- **`Enum.Font.BuilderSans`** — Body text, descriptions, placeholders, and secondary text.
+
 ---
 
 ## API Reference
@@ -63,34 +83,35 @@ Nocturn-UI/
 | `Nocturn:CreateWindow(config)` / `Nocturn.new(config)` | Creates and opens a new window (`{ Title = "Nocturn" }`). |
 | `Nocturn:Notify(config)` / `Window:Notify(config)` | Displays a toast notification (accepts a config table or title string). |
 | `Nocturn:SetNotify(arg)` / `Window:SetNotify(arg)` | Sets a custom handler function, external notify library, default options table, or resets with `nil`. |
-| `Nocturn.NotifyModule.Clear()` | Immediately closes and clears all active notifications. |
-| `Nocturn.Icons.Get(name)` / `Nocturn.Icons.Resolve(name)` | Resolves a Lucide icon name, alias, or numeric/asset ID to `rbxassetid://...`. |
+| `Nocturn.NotifyModule.Clear()` | Closes and clears all active notifications. |
+| `Nocturn.Icons.Get(name)` / `Nocturn.Icons.Resolve(name)` | Resolves a Lucide icon name, alias, numeric asset ID, or `rbxassetid://...` string. |
 | `Window:CreateTab(tabName, tabIcon?)` | Registers a new navigation tab on the Home screen. |
-| `Window:CreateCustom(opt)` | Adds a custom block directly to the Home screen. |
-| `Window:SetVisible(visible)` | Shows or hides the window with slide animation. |
+| `Window:CreateCustom(opt)` | Adds a custom component block directly to the Home screen. |
+| `Window:SetVisible(visible)` | Shows or hides the window with animation. |
+| `Window:SetHintVisible(visible)` | Reserved hint visibility hook. |
 | `Window:Navigate(name)` | Navigates to `"Home"` or a registered tab name. |
-| `Window:Back()` / `Window:Forward()` | Moves backward or forward through navigation history. |
-| `Window:Destroy()` | Destroys the GUI, disconnects all connections, and cancels active tweens. |
+| `Window:Back()` / `Window:Forward()` | Navigates backward or forward through history. |
+| `Window:Destroy()` | Destroys the GUI, disconnects all listeners, and cancels active tweens. |
 
 ### Tab & Section
 
 - `Tab:CreateSection(sectionName)` creates a titled card section inside a tab.
 - Every `Section` (and `Tab` directly as a shorthand) exposes all 12 component constructors:
 
-| Constructor | Returns |
-| :--- | :--- |
-| `CreateToggle(opt)` | `{ Set(bool), Get(), SetVisible(bool) }` |
-| `CreateButton(opt)` | `{ Button, SetVisible(bool) }` |
-| `CreateInput(opt)` | `{ Set(str), Get(), SetVisible(bool) }` |
-| `CreateSlider(opt)` | `{ Set(num), Get(), SetVisible(bool) }` |
-| `CreateCheckbox(opt)` | `{ Set(bool), Get(), SetVisible(bool) }` |
-| `CreateDropdown(opt)` | `{ Set(str), Get(), Refresh(options), SetVisible(bool) }` |
-| `CreateMultiDropdown(opt)` | `{ Set(table), Get(), Refresh(options), SetVisible(bool) }` |
-| `CreateList(opt)` | `{ SetItems(items), GetSelected(), SetVisible(bool) }` |
-| `CreateCustom(opt)` | `{ Container, Row, CreateTextLabel(cfg), CreateIcon(cfg), SetVisible(bool) }` |
-| `CreateDivider(opt?)` | `{ Row, SetVisible(bool) }` |
-| `CreateHeader(opt)` | `{ Row, Label, SetVisible(bool) }` |
-| `CreateParagraph(opt)` | `{ Row, TitleLabel, BodyLabel, SetVisible(bool) }` |
+| Component | Key Options | Methods |
+| :--- | :--- | :--- |
+| **Toggle** | `Name`, `Description`, `Default`, `Visible`, `Callback(state)` | `:Set(bool)`, `:Get()`, `:SetVisible(bool)` |
+| **Button** | `Name`, `Description`, `Visible`, `Callback()` | `:SetVisible(bool)` |
+| **Input** | `Name`, `Description`, `Placeholder`, `Default`, `Visible`, `Callback(value, enterPressed)` | `:Set(str)`, `:Get()`, `:SetVisible(bool)` |
+| **Slider** | `Name`, `Description`, `Min`, `Max`, `Default`, `Increment`, `Visible`, `Callback(value)` | `:Set(num)`, `:Get()`, `:SetVisible(bool)` |
+| **Checkbox** | `Name`, `Description`, `Default`, `Visible`, `Callback(state)` | `:Set(bool)`, `:Get()`, `:SetVisible(bool)` |
+| **Dropdown** | `Name`, `Description`, `Options`, `Default`, `Visible`, `Callback(value)` | `:Set(str)`, `:Get()`, `:Refresh(options)`, `:SetVisible(bool)` |
+| **MultiDropdown** | `Name`, `Description`, `Options`, `Default`, `Visible`, `Callback(values)` | `:Set(table)`, `:Get()`, `:Refresh(options)`, `:SetVisible(bool)` |
+| **List** | `Name`, `Items`, `Default`, `Searchable`, `Height`, `Visible`, `Callback(value)` | `:SetItems(items)`, `:GetSelected()`, `:SetVisible(bool)` |
+| **Custom** | `Name`, `Height`, `Visible`, `Children`, `Build(container)` | `:CreateTextLabel(cfg)`, `:CreateIcon(cfg)`, `:SetVisible(bool)` |
+| **Divider** | `Name`, `Visible` | `:SetVisible(bool)` |
+| **Header** | `Name`, `Text`, `TextColor3`, `TextSize`, `Visible` | `:SetVisible(bool)` |
+| **Paragraph** | `Name`, `Title`, `Text`, `TextWrapped`, `TextSize`, `TextColor3`, `Height`, `Visible` | `:SetVisible(bool)` |
 
 ---
 
@@ -101,68 +122,74 @@ Nocturn-UI/
 ```lua
 local Nocturn = loadstring(game:HttpGet("https://raw.githubusercontent.com/Edvxtrykkkkk/Nocturn-UI/main/main.lua"))()
 
-local Window = Nocturn:CreateWindow({ Title = "My Script" })
-local MainTab = Window:CreateTab("Main", "component")
-local General = MainTab:CreateSection("General")
+local Window = Nocturn:CreateWindow({
+	Title = "Nocturn Example",
+})
+
+local ControlsTab = Window:CreateTab("Controls", "sliders-horizontal")
+local General = ControlsTab:CreateSection("General")
 ```
 
 ### 2. Header, Paragraph & Divider
 
 ```lua
 General:CreateHeader({
-	Name = "Section Header",
-	Text = "Configuration",
-	TextColor3 = Color3.fromRGB(165, 165, 170),
+	Name = "Controls Header",
+	Text = "Interactive Component Suite",
+	TextColor3 = Color3.fromHex("#A5A5AA"),
 	TextSize = 11,
 	Visible = true,
 })
 
 General:CreateParagraph({
-	Name = "Info Block",
-	Title = "About",
-	Text = "Multi-line paragraph text automatically wraps and resizes inside the card.",
+	Name = "Controls Overview",
+	Title = "Component Guide",
+	Text = "Use the search bar below to filter items in real time.",
 	TextWrapped = true,
 	Visible = true,
 })
 
-General:CreateDivider({ Visible = true })
+General:CreateDivider({
+	Name = "Intro Divider",
+	Visible = true,
+})
 ```
 
 ### 3. Toggle, Checkbox & Button
 
 ```lua
-local AutoFarm = General:CreateToggle({
-	Name = "Auto Farm",
-	Description = "Enable or disable automatic farming",
+local featureToggle = General:CreateToggle({
+	Name = "Enable Feature",
+	Description = "Toggle boolean state on or off",
 	Default = false,
 	Visible = true,
 	Callback = function(state)
 		Window:Notify({
-			Title = "Auto Farm",
-			Desc = "State: " .. tostring(state),
-			Type = state and "Success" or "Info",
-			Duration = 3,
+			Title = "Toggle Updated",
+			Desc = "Enable Feature = " .. tostring(state),
+			Type = if state then "Success" else "Info",
+			Duration = 2.5,
 		})
 	end,
 })
 
-local SafeMode = General:CreateCheckbox({
-	Name = "Safe Mode",
-	Description = "Circular checkbox toggle",
+local autoSaveCheckbox = General:CreateCheckbox({
+	Name = "Auto-Save Configuration",
+	Description = "Circular checkbox selection state",
 	Default = true,
 	Visible = true,
 	Callback = function(state)
-		print("Safe Mode:", state)
+		print("Auto-Save:", state)
 	end,
 })
 
 General:CreateButton({
-	Name = "Reset Defaults",
-	Description = "Calls :Set() on Toggle and Checkbox",
+	Name = "Reset Controls",
+	Description = "Updates controls via :Set()",
 	Visible = true,
 	Callback = function()
-		AutoFarm:Set(false)
-		SafeMode:Set(true)
+		featureToggle:Set(false)
+		autoSaveCheckbox:Set(true)
 	end,
 })
 ```
@@ -170,40 +197,27 @@ General:CreateButton({
 ### 4. Slider & Input
 
 ```lua
-local SpeedSlider = General:CreateSlider({
+local speedSlider = General:CreateSlider({
 	Name = "Walk Speed",
-	Description = "Adjust movement speed",
+	Description = "Integer slider (16 - 100)",
 	Min = 16,
 	Max = 100,
 	Default = 24,
 	Increment = 1,
 	Visible = true,
 	Callback = function(value)
-		print("Speed:", value)
+		print("Walk Speed:", value)
 	end,
 })
 
-local PrecisionSlider = General:CreateSlider({
-	Name = "Multiplier",
-	Description = "Supports decimal increments",
-	Min = 0.5,
-	Max = 5.0,
-	Default = 1.5,
-	Increment = 0.25,
-	Visible = true,
-	Callback = function(value)
-		print("Multiplier:", value)
-	end,
-})
-
-local KeyInput = General:CreateInput({
-	Name = "Config Name",
-	Description = "Submits on Enter or focus loss",
-	Placeholder = "Enter name...",
+local profileInput = General:CreateInput({
+	Name = "Profile Name",
+	Description = "Press Enter or unfocus to submit",
+	Placeholder = "Enter profile name...",
 	Default = "Default",
 	Visible = true,
 	Callback = function(value, enterPressed)
-		print("Input:", value, "Enter:", enterPressed)
+		print("Profile:", value, "Enter:", enterPressed)
 	end,
 })
 ```
@@ -211,21 +225,21 @@ local KeyInput = General:CreateInput({
 ### 5. Dropdown, MultiDropdown & List
 
 ```lua
-local ModeDropdown = General:CreateDropdown({
-	Name = "Mode",
-	Description = "Single-select with built-in search",
+local modeDropdown = General:CreateDropdown({
+	Name = "Execution Mode",
+	Description = "Single-select dropdown with search",
 	Options = { "Standard", "Fast", "Stealth", "Turbo" },
 	Default = "Standard",
 	Visible = true,
-	Callback = function(value)
-		print("Selected mode:", value)
+	Callback = function(selected)
+		print("Mode:", selected)
 	end,
 })
 
-local ModulesDropdown = General:CreateMultiDropdown({
+local moduleMultiDropdown = General:CreateMultiDropdown({
 	Name = "Active Modules",
-	Description = "Multi-select with built-in search",
-	Options = { "Player", "Visual", "Utility", "World" },
+	Description = "Multi-select dropdown with live search",
+	Options = { "Player", "Visual", "ESP", "Utility" },
 	Default = { "Player", "Visual" },
 	Visible = true,
 	Callback = function(values)
@@ -233,15 +247,15 @@ local ModulesDropdown = General:CreateMultiDropdown({
 	end,
 })
 
-local PresetList = General:CreateList({
-	Name = "Preset List",
-	Items = { "Alpha", "Beta", "Gamma", "Delta", "Epsilon" },
+local targetList = General:CreateList({
+	Name = "Target Preset",
+	Items = { "Alpha", "Beta", "Gamma", "Delta" },
 	Default = "Alpha",
 	Searchable = true,
-	Height = 140,
+	Height = 148,
 	Visible = true,
-	Callback = function(selected)
-		print("List picked:", selected)
+	Callback = function(item)
+		print("Picked:", item)
 	end,
 })
 ```
@@ -251,44 +265,47 @@ local PresetList = General:CreateList({
 Combine declarative `Children` (`TextLabel`, `Icon`) with imperative Roblox instances inside `Build(container)` or helper methods (`CreateTextLabel`, `CreateIcon`):
 
 ```lua
-local CustomBlock = General:CreateCustom({
+local customBlock = General:CreateCustom({
 	Name = "Status Card",
-	Height = 86,
+	Height = 88,
 	Visible = true,
 	Children = {
 		{
 			Type = "Icon",
-			Icon = "globe",
+			Icon = "component",
 			Position = UDim2.fromOffset(14, 12),
 			Size = UDim2.fromOffset(16, 16),
-			ImageColor3 = Color3.fromRGB(158, 198, 255),
+			ImageColor3 = Color3.fromHex("#91FF80"),
 		},
 		{
 			Type = "TextLabel",
-			Text = "Custom UI Block",
+			Text = "Custom Container Block",
 			Position = UDim2.fromOffset(38, 12),
-			Size = UDim2.fromOffset(220, 16),
-			Font = "Medium",
+			Size = UDim2.fromOffset(240, 16),
+			Font = Enum.Font.BuilderSansMedium,
+			TextSize = 12,
+			TextColor3 = Color3.fromHex("#FFFFFF"),
 		},
 	},
 	Build = function(container)
-		local bar = Instance.new("Frame")
-		bar.Size = UDim2.new(1, -28, 0, 22)
-		bar.Position = UDim2.fromOffset(14, 48)
-		bar.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
-		bar.BorderSizePixel = 0
-		bar.Parent = container
+		local badge = Instance.new("Frame")
+		badge.Size = UDim2.new(1, -28, 0, 22)
+		badge.Position = UDim2.fromOffset(14, 54)
+		badge.BackgroundColor3 = Color3.fromHex("#181818")
+		badge.BorderSizePixel = 0
+		badge.Parent = container
 
 		local corner = Instance.new("UICorner")
 		corner.CornerRadius = UDim.new(0, 5)
-		corner.Parent = bar
+		corner.Parent = badge
 	end,
 })
 
-CustomBlock:CreateTextLabel({
+customBlock:CreateTextLabel({
 	Text = "v1.0",
 	Position = UDim2.new(1, -56, 0, 12),
 	Size = UDim2.fromOffset(42, 16),
+	Font = Enum.Font.BuilderSansMedium,
 	TextXAlignment = Enum.TextXAlignment.Right,
 })
 ```
@@ -301,14 +318,14 @@ CustomBlock:CreateTextLabel({
 
 ```lua
 Window:Notify({
-	Title = "Success",
-	Desc = "Settings saved cleanly.",
+	Title = "Saved Successfully",
+	Desc = "All settings have been applied cleanly.",
 	Type = "Success", -- "Info" | "Success" | "Warn" | "Error"
 	Duration = 4,
-	Icon = "check", -- Optional Lucide name or "rbxassetid://..."
+	Icon = "check", -- Optional Lucide name, numeric ID, or "rbxassetid://..."
 })
 
-Nocturn:Notify("Quick shorthand notification")
+Nocturn:Notify("Quick string notification!")
 ```
 
 | Option | Type | Default | Description |
@@ -317,28 +334,23 @@ Nocturn:Notify("Quick shorthand notification")
 | `Desc` / `Description` | `string` | `"Notification Description"` | Notification body message. |
 | `Type` | `string` | `"Info"` | Preset style: `"Info"`, `"Success"`, `"Warn"`, or `"Error"`. |
 | `Duration` | `number` | `5` | Auto-dismiss duration in seconds. |
-| `Icon` | `string \| number?` | Preset icon | Lucide icon name, `rbxassetid://...`, or numeric asset ID. |
+| `Icon` | `string \| number?` | Preset icon | Lucide icon name, numeric asset ID, or `rbxassetid://...`. |
 | `Color` | `Color3?` | Preset color | Custom accent color for bar, title gradient, and icon. |
 | `Parent` | `Instance?` | `Environment.ResolveHost()` | Custom GUI parent container. |
 
 ### Routing & Clearing (`SetNotify`)
 
 ```lua
--- Route to a custom callback
 Window:SetNotify(function(config)
 	print(config.Title, config.Desc, config.Type)
 end)
 
--- Route to an external notification library
 Window:SetNotify(MyExternalNotifyLib)
 
--- Update default notification options
 Nocturn:SetNotify({ Duration = 3, Type = "Success" })
 
--- Restore built-in Nocturn notifications
 Window:SetNotify(nil)
 
--- Clear all active notifications
 if Nocturn.NotifyModule then
 	Nocturn.NotifyModule.Clear()
 end
@@ -348,7 +360,7 @@ end
 
 ## Icon Resolver
 
-`core/Icons.lua` registers **1,731 Lucide icons** merged with built-in Nocturn aliases (`click`, `minimal`, `maximize`, `clear`, `chevronLeft`, etc.), supporting kebab-case, camelCase, numeric IDs, and `rbxassetid://...` URIs:
+`core/Icons.lua` registers **1,731 Lucide icons** merged with built-in Nocturn aliases (`click`, `minimal`, `maximize`, `clear`, `chevronLeft`, `x`, etc.), supporting kebab-case, camelCase, numeric asset IDs, and `rbxassetid://...` strings:
 
 ```lua
 Nocturn.Icons.Get("chevron-left")
@@ -363,8 +375,16 @@ Unrecognized icon values automatically fall back to `component` (`rbxassetid://1
 
 ## Shortcuts
 
-- **Desktop**: Press `RightShift` to show or hide the main window.
+- **Desktop**: Press `RightShift` to show or hide the window.
 - **Touch / Mobile**: Double-tap outside the window to hide, or double-tap anywhere to reopen.
+
+---
+
+## Credits
+
+- Create UI Nocturn
+- Lucide Icons
+- NoyaUI Notify
 
 ---
 
