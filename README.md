@@ -4,7 +4,7 @@
 ![Roblox](https://img.shields.io/badge/Platform-Roblox-black.svg)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
 
-Nocturn UI is a sleek, dark-themed modular UI library for Roblox featuring smooth page navigation, real-time search filtering, keyboard/touch shortcut controls, automatic cleanup, and a rich set of interactive components.
+Nocturn UI is a sleek, dark-themed modular UI library for Roblox featuring smooth page navigation, real-time search filtering, keyboard/touch shortcut controls, automatic cleanup, a connected notification system (`Notify` / `SetNotify`), and a rich set of interactive components.
 
 ---
 
@@ -31,14 +31,15 @@ Nocturn-UI/
 │   ├── Icons.lua
 │   ├── Utilities.lua
 │   ├── Cleanup.lua
-│   └── ShortcutController.lua
+│   ├── ShortcutController.lua
+│   └── Notify.lua
 ├── ui/
 │   ├── BaseUI.lua
 │   ├── Navigator.lua
 │   └── Library.lua
 ├── components/
 │   └── Components.lua
-├── LICENSE
+├── LICENCE
 └── README.md
 ```
 
@@ -62,16 +63,23 @@ MainSection:CreateToggle({
 	Default = false,
 	Visible = true,
 	Callback = function(state)
-		print("Toggle state:", state)
+		Window:Notify({
+			Title = "Feature Updated",
+			Desc = "Enabled: " .. tostring(state),
+			Type = state and "Success" or "Info",
+			Duration = 3
+		})
 	end
 })
 ```
 
 ---
 
-## Window API
+## Window & Library API
 
 - `Nocturn:CreateWindow(config)` / `Nocturn.new(config)` — Creates and displays a new window (`{ Title = "Nocturn" }`).
+- `Nocturn:Notify(config)` / `Window:Notify(config)` — Displays a toast notification (accepts a config table or title string).
+- `Nocturn:SetNotify(handlerOrConfig)` / `Window:SetNotify(handlerOrConfig)` — Connects a custom notification handler, external notify library, default options table, or resets with `nil`.
 - `Window:CreateTab(tabName, tabIcon?)` — Registers a new navigation tab on the home card using an icon name or `rbxassetid://...` string.
 - `Window:CreateCustom(opt)` — Adds a custom component block directly to the Home screen.
 - `Window:SetVisible(visible)` — Shows or hides the window with animation.
@@ -80,6 +88,80 @@ MainSection:CreateToggle({
 - `Window:Back()` — Navigates back in history.
 - `Window:Forward()` — Navigates forward in history.
 - `Window:Destroy()` — Destroys the GUI, disconnects all listeners, and cancels active tweens.
+
+---
+
+## Notifications (`core/Notify.lua` & `SetNotify`)
+
+Nocturn UI includes `core/Notify.lua`, integrated directly into `Nocturn` (`Library`) and every `Window` instance so components, tabs, and external scripts share one connected notification pipeline.
+
+### Sending Notifications
+
+```lua
+-- Via Window
+Window:Notify({
+	Title = "Nocturn Info",
+	Desc = "Connected SetNotify & Notify notification",
+	Type = "Info", -- "Info" | "Success" | "Warn" | "Error"
+	Duration = 4
+})
+
+-- Via Library
+Nocturn:Notify({
+	Title = "Saved",
+	Description = "Settings updated cleanly",
+	Type = "Success",
+	Icon = "check", -- Optional Lucide icon name or "rbxassetid://..."
+	Duration = 3
+})
+
+-- Shorthand string
+Window:Notify("Quick notification")
+```
+
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `Title` | `string` | `"Notification Title"` | Notification heading text. |
+| `Desc` / `Description` | `string` | `"Notification Description"` | Notification body message. |
+| `Type` | `string` | `"Info"` | Preset style: `"Info"`, `"Success"`, `"Warn"`, or `"Error"`. |
+| `Duration` | `number` | `5` | Auto-dismiss duration in seconds. |
+| `Icon` | `string?` | Preset icon | Lucide icon name (via `core/Icons.lua`) or `rbxassetid://...`. |
+| `Color` | `Color3?` | Preset color | Custom accent `Color3` for bar, title gradient, and icon. |
+| `Parent` | `Instance?` | `Environment.ResolveHost()` | Custom GUI parent container. |
+
+### Connecting External Libraries or Custom Handlers (`SetNotify`)
+
+Use `Window:SetNotify(...)` or `Nocturn:SetNotify(...)` to route all `Notify` calls through your own callback or external notification library, update defaults, or restore the built-in renderer:
+
+```lua
+-- 1. Custom callback handler
+Window:SetNotify(function(config)
+	print(config.Title, config.Desc, config.Type)
+end)
+
+-- 2. External notification library (exposing :Notify and SetNotify, or Handler)
+Window:SetNotify(MyExternalNotifyLib)
+-- or:
+Nocturn:SetNotify({
+	Handler = function(config)
+		MyExternalNotifyLib:Send(config)
+	end
+})
+
+-- 3. Update default notification options
+Nocturn:SetNotify({
+	Duration = 3,
+	Type = "Success"
+})
+
+-- 4. Reset back to built-in Nocturn notification UI
+Window:SetNotify(nil)
+
+-- Clear all active notifications
+if Nocturn.NotifyModule then
+	Nocturn.NotifyModule.Clear()
+end
+```
 
 ---
 
@@ -186,20 +268,23 @@ You can also pass a direct asset ID (`Icon = "rbxassetid://110027788875080"`) or
 
 ## Icon Resolver
 
-`core/Icons.lua` provides `Context.Icons.Get(value)` (aliased as `Context.Icons.Resolve(value)`), supporting both named icons and direct Roblox asset IDs:
+`core/Icons.lua` registers **1,731 Lucide icons** merged with all built-in Nocturn icon aliases (`Context.Icons.Get(value)` / `Context.Icons.Resolve(value)` and `Nocturn.Icons`), supporting both naming styles and direct Roblox asset IDs:
 
-- **By icon name:** `Context.Icons.Get("component")`, `Context.Icons.Get("search")`, `Context.Icons.Get("check")`
+- **By Lucide asset name:** `Context.Icons.Get("chevron-left")`, `Context.Icons.Get("chevronLeft")`, `Context.Icons.Get("mouse-pointer-click")`, `Context.Icons.Get("click")`
 - **By direct asset ID:** `Context.Icons.Get("rbxassetid://110027788875080")`
-- **Fallback:** Any unrecognized value automatically falls back to `Icon.component` (`"rbxassetid://110027788875080"`).
+- **Fallback:** Any unrecognized value automatically falls back to `component` (`"rbxassetid://110027788875080"`).
 
 ---
 
-2. Press `RightShift` (or double-tap outside the window on touch devices) to toggle visibility.
+## Shortcuts
+
+- Press `RightShift` (or double-tap outside the window on touch devices) to toggle visibility.
+- Mobile support `dooble-tap finger` open mainframe and close
 
 ---
 
 ## License
 
-This project is licensed under the [MIT License](./LICENSE).
+This project is licensed under the [MIT License](./LICENCE).
 
 Copyright (c) 2026 Nocturn
