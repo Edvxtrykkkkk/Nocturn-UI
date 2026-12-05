@@ -1,4 +1,4 @@
--- Nocturn UI | Core Icons Module
+-- Nocturn UI | Core Lucide Icons Module
 return function(Context: { [string]: any })
 	local Icon = {
 		["arrowLeft"] = "rbxassetid://92473583511724",
