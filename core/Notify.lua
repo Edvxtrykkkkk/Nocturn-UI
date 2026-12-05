@@ -1,4 +1,5 @@
--- Nocturn UI | Core Notify Module
+-- Nocturn UI | core Notify
+-- Made by @C00l_Ch4os on Roblox, @torawa_noya / @niroko_kinawa On Discord
 return function(Context: { [string]: any })
 	local Services = Context.Services
 	local Environment = Context.Environment
