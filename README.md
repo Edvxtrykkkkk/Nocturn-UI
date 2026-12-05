@@ -42,18 +42,6 @@ Nocturn-UI/
 └── README.md
 ```
 
-### Folder Overview
-
-- **`core/`** — Core runtime services, executor/GUI host resolution (`Environment.lua`), visual tokens (`Theme.lua`), icon asset registry and resolver (`Icons.lua`), shared instance/tween/math helpers (`Utilities.lua`), previous-instance cleanup (`Cleanup.lua`), and toggle key/gesture controls (`ShortcutController.lua`).
-- **`ui/`** — Base ScreenGui/window layout construction (`BaseUI.lua`), animated page/history navigation (`Navigator.lua`), and the main `Library` / `Window` / `Tab` / `Section` API (`Library.lua`).
-- **`components/`** — All interactive UI controls and layout blocks (`Components.lua`).
-
-### File Overview
-
-- **`main.lua`** — Main entry point that loads all modules sequentially from GitHub raw into a shared `Context` table and returns `Context.Library`.
-- **`Example.lua`** — Complete usage example showing how to load Nocturn UI, create windows, tabs, sections, and all available components.
-- **`README.md`** — Project documentation, API reference, and usage guides.
-
 ---
 
 ## Basic Usage
@@ -206,19 +194,12 @@ You can also pass a direct asset ID (`Icon = "rbxassetid://110027788875080"`) or
 
 ---
 
-## Running `Example.lua`
-
-1. Upload the `Nocturn-UI/` repository structure to GitHub (`Edvxtrykkkkk/Nocturn-UI`, branch `main`).
-2. Execute `Example.lua` in your Roblox environment or run:
-
-```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/Edvxtrykkkkk/Nocturn-UI/main/Example.lua"))()
-```
-
-3. Press `RightShift` (or double-tap outside the window on touch devices) to toggle visibility.
+2. Press `RightShift` (or double-tap outside the window on touch devices) to toggle visibility.
 
 ---
 
 ## License
 
-MIT License.
+This project is licensed under the [MIT License](./LICENSE).
+
+Copyright (c) 2026 Nocturn
