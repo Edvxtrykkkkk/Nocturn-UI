@@ -1,12 +1,13 @@
 -- Nocturn UI | UI Library Module
 return function(Context: { [string]: any })
-	local UserInputService = Context.UserInputService
+	local UserInputService = Context.UserInputService or game:GetService("UserInputService")
 	local Environment = Context.Environment
 	local Utilities = Context.Utilities
 	local Cleanup = Context.Cleanup
 	local Theme = Context.Theme
 	local Icons = Context.Icons
 	local ShortcutController = Context.ShortcutController
+	local Notify = Context.Notify
 	local Navigator = Context.Navigator
 	local BaseUI = Context.BaseUI
 
@@ -16,8 +17,9 @@ return function(Context: { [string]: any })
 	local clearArray = Utilities.ClearArray
 	local clearDict = Utilities.ClearDict
 
-	local Library = {}
-	Library.Icons = Icons.Table or Icons
+	local Library: { [string]: any } = {}
+	Library.Icons = Icons
+	Library.NotifyModule = Notify
 	local hasExternalWindow = false
 
 	local function getCornerRole(idx: number, count: number): string
@@ -161,7 +163,7 @@ return function(Context: { [string]: any })
 		applyCornerFn: ((role: string) -> ())?,
 		initialVisible: boolean?
 	)
-		local baseVis = (initialVisible == true)
+		local baseVis = (initialVisible ~= false)
 		row.Visible = baseVis
 		local heightFn = getHeightFn or function()
 			return Theme.FeatureRowHeight
@@ -545,7 +547,7 @@ return function(Context: { [string]: any })
 			end
 
 			local resolvedIcon = Icons.Get("code")
-			if type(tabIcon) == "string" and tabIcon ~= "" then
+			if (type(tabIcon) == "string" and tabIcon ~= "") or type(tabIcon) == "number" then
 				resolvedIcon = Icons.Get(tabIcon)
 			end
 
@@ -981,6 +983,31 @@ return function(Context: { [string]: any })
 			end
 		end
 
+		function Window:Notify(configOrSelf: any, maybeConfig: any)
+			if destroyed then
+				return nil
+			end
+			local cfg = configOrSelf
+			if configOrSelf == Window then
+				cfg = maybeConfig
+			end
+			if Notify and type(Notify.Send) == "function" then
+				return Notify.Send(cfg)
+			end
+			return nil
+		end
+
+		function Window:SetNotify(handlerOrSelf: any, maybeHandler: any)
+			local arg = handlerOrSelf
+			if handlerOrSelf == Window then
+				arg = maybeHandler
+			end
+			if Notify and type(Notify.SetNotify) == "function" then
+				Notify.SetNotify(arg)
+			end
+			return Window
+		end
+
 		local cleanupCurrentWindow: any = nil
 
 		function Window:Destroy()
@@ -1038,6 +1065,28 @@ return function(Context: { [string]: any })
 
 	function Library.CreateWindow(selfOrConfig: any, maybeConfig: { [string]: any }?)
 		return Library.new(selfOrConfig, maybeConfig)
+	end
+
+	function Library.Notify(selfOrConfig: any, maybeConfig: any)
+		local cfg = selfOrConfig
+		if selfOrConfig == Library then
+			cfg = maybeConfig
+		end
+		if Notify and type(Notify.Send) == "function" then
+			return Notify.Send(cfg)
+		end
+		return nil
+	end
+
+	function Library.SetNotify(selfOrArg: any, maybeArg: any)
+		local arg = selfOrArg
+		if selfOrArg == Library then
+			arg = maybeArg
+		end
+		if Notify and type(Notify.SetNotify) == "function" then
+			Notify.SetNotify(arg)
+		end
+		return Library
 	end
 
 	local function launchDefaultUI()

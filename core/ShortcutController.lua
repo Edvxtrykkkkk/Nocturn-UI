@@ -1,7 +1,7 @@
 -- Nocturn UI | Core ShortcutController Module
 return function(Context: { [string]: any })
-	local UserInputService = Context.UserInputService
-	local GuiService = Context.GuiService
+	local UserInputService = Context.UserInputService or game:GetService("UserInputService")
+	local GuiService = Context.GuiService or game:GetService("GuiService")
 	local Theme = Context.Theme
 	local Utilities = Context.Utilities
 
@@ -54,8 +54,13 @@ return function(Context: { [string]: any })
 		end
 
 		local function toScreenPos(pos: Vector3): Vector2
-			local inset = GuiService:GetGuiInset()
-			return Vector2.new(pos.X + inset.X, pos.Y + inset.Y)
+			local okInset, inset = pcall(function()
+				return GuiService:GetGuiInset()
+			end)
+			if okInset and typeof(inset) == "Vector2" then
+				return Vector2.new(pos.X + inset.X, pos.Y + inset.Y)
+			end
+			return Vector2.new(pos.X, pos.Y)
 		end
 
 		local function isOutsideBounds(pt: Vector2): boolean

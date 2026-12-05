@@ -3,6 +3,7 @@
 return function(Context: { [string]: any })
 	local TweenService = Context.TweenService or game:GetService("TweenService")
 	local Environment = Context.Environment
+	local Theme = Context.Theme
 	local Utilities = Context.Utilities
 	local Icons = Context.Icons
 
@@ -15,8 +16,18 @@ return function(Context: { [string]: any })
 			return pcall(fn, ...)
 		end
 
-	shared.NoyaActiveNotifications = shared.NoyaActiveNotifications or {}
-	local activeNotifications = shared.NoyaActiveNotifications
+	local activeNotifications: { any }
+	do
+		local okShared, sharedTbl = pcall(function()
+			return shared
+		end)
+		if okShared and type(sharedTbl) == "table" then
+			sharedTbl.NoyaActiveNotifications = sharedTbl.NoyaActiveNotifications or {}
+			activeNotifications = sharedTbl.NoyaActiveNotifications
+		else
+			activeNotifications = {}
+		end
+	end
 
 	local customNotifyHandler: ((config: { [string]: any }) -> any)? = nil
 	local defaultOptions: { [string]: any } = {
@@ -45,44 +56,86 @@ return function(Context: { [string]: any })
 		},
 	}
 
-	local function resolveTargetParent(): Instance
+	local function resolvePreset(rawType: any): { Color: Color3, Icon: string }
+		local key = string.lower(tostring(rawType or "info"))
+		if key == "error" then
+			return TYPE_PRESETS.Error
+		elseif key == "success" then
+			return TYPE_PRESETS.Success
+		elseif key == "warn" or key == "warning" then
+			return TYPE_PRESETS.Warn
+		end
+		return TYPE_PRESETS.Info
+	end
+
+	local function resolveTargetParent(): Instance?
 		if Environment and type(Environment.ResolveHost) == "function" then
 			local resolved = Environment.ResolveHost()
-			if resolved then
+			if typeof(resolved) == "Instance" then
 				return resolved
 			end
 		end
+		if Environment and type(Environment.GetCoreGui) == "function" then
+			local okCore, coreGui = Environment.GetCoreGui()
+			if okCore and typeof(coreGui) == "Instance" then
+				return coreGui
+			end
+		end
+		if Environment and type(Environment.ResolvePlayerGui) == "function" then
+			local playerGui = Environment.ResolvePlayerGui()
+			if typeof(playerGui) == "Instance" then
+				return playerGui
+			end
+		end
 		local okCore, coreGui = pcall(game.GetService, game, "CoreGui")
-		if okCore and coreGui then
+		if okCore and typeof(coreGui) == "Instance" then
 			return coreGui
 		end
 		local okPlayers, players = pcall(game.GetService, game, "Players")
-		if okPlayers and players and players.LocalPlayer then
-			local pg = players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
-			if pg then
-				return pg
+		if okPlayers and typeof(players) == "Instance" then
+			local lp = (players :: Players).LocalPlayer
+			if lp then
+				return lp:FindFirstChildOfClass("PlayerGui")
 			end
 		end
-		return game:GetService("CoreGui")
+		return nil
+	end
+
+	local function applyFredokaFont(label: TextLabel | TextButton)
+		label.Font = if Theme and Theme.FontMedium then Theme.FontMedium else Enum.Font.GothamMedium
+		pcall(function()
+			(label :: any).FontFace = Font.new(
+				"rbxasset://fonts/families/FredokaOne.json",
+				Enum.FontWeight.Regular,
+				Enum.FontStyle.Normal
+			)
+		end)
 	end
 
 	local function updatePositions()
 		for i, notif in ipairs(activeNotifications) do
 			if notif and notif.Frame and notif.Frame.Parent then
-				local targetY = 165 - ((#activeNotifications - i) * 72.5)
-				local moveTween = TweenService:Create(
-					notif.Frame,
-					TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut),
-					{ Position = UDim2.new(0, 550, 0, targetY) }
-				)
-				moveTween:Play()
+				local targetOffsetY = -24 - ((#activeNotifications - i) * 72)
+				local okTween, moveTween = pcall(function()
+					return TweenService:Create(
+						notif.Frame,
+						TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+						{ Position = UDim2.new(1, -16, 1, targetOffsetY) }
+					)
+				end)
+				if okTween and moveTween then
+					moveTween:Play()
+				end
 			end
 		end
 	end
 
 	local function resolveNotifyIcon(configIcon: any, fallbackId: string): string
+		if type(configIcon) == "number" then
+			return "rbxassetid://" .. tostring(configIcon)
+		end
 		if type(configIcon) == "string" and configIcon ~= "" then
-			if string.sub(configIcon, 1, 13) == "rbxassetid://" then
+			if string.sub(configIcon, 1, 13) == "rbxassetid://" or string.sub(configIcon, 1, 11) == "rbxasset://" then
 				return configIcon
 			end
 			if Icons and type(Icons.Get) == "function" then
@@ -98,20 +151,38 @@ return function(Context: { [string]: any })
 		local duration = if type(config.Duration) == "number" and config.Duration > 0
 			then config.Duration
 			else defaultOptions.Duration
-		local notifType = tostring(config.Type or defaultOptions.Type)
-
-		local preset = TYPE_PRESETS[notifType] or TYPE_PRESETS.Info
+		local preset = resolvePreset(config.Type or defaultOptions.Type)
 		local typeColor = if typeof(config.Color) == "Color3" then config.Color else preset.Color
 		local iconId = resolveNotifyIcon(config.Icon, preset.Icon)
 
-		local ParentTarget = config.Parent or defaultOptions.Parent or resolveTargetParent()
+		local parentTarget: Instance? = if typeof(config.Parent) == "Instance"
+			then config.Parent
+			elseif typeof(defaultOptions.Parent) == "Instance" then defaultOptions.Parent
+			else resolveTargetParent()
 
 		local ScreenGui = Instance.new("ScreenGui")
 		ScreenGui.Name = "NoyaNotificationLibrary"
-		ScreenGui.Parent = ParentTarget
 		ScreenGui.ClipToDeviceSafeArea = false
 		ScreenGui.ResetOnSpawn = false
 		ScreenGui.DisplayOrder = 1000
+		ScreenGui.IgnoreGuiInset = true
+
+		local okParent = false
+		if parentTarget then
+			okParent = pcall(function()
+				ScreenGui.Parent = parentTarget
+			end)
+		end
+		if not okParent or not ScreenGui.Parent then
+			local fallbackGui = if Environment and type(Environment.ResolvePlayerGui) == "function"
+				then Environment.ResolvePlayerGui()
+				else nil
+			if fallbackGui then
+				pcall(function()
+					ScreenGui.Parent = fallbackGui
+				end)
+			end
+		end
 
 		local Folder = Instance.new("Folder")
 		Folder.Name = "NoyaUI"
@@ -122,8 +193,9 @@ return function(Context: { [string]: any })
 		MainFrame.Parent = Folder
 		MainFrame.BorderSizePixel = 0
 		MainFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+		MainFrame.AnchorPoint = Vector2.new(1, 1)
 		MainFrame.Size = UDim2.new(0, 200, 0, 55)
-		MainFrame.Position = UDim2.new(1, 50, 0, 165)
+		MainFrame.Position = UDim2.new(1, 220, 1, -24)
 
 		local Glow = Instance.new("ImageLabel")
 		Glow.Name = "Glow"
@@ -145,11 +217,12 @@ return function(Context: { [string]: any })
 		NotificationTitle.TextSize = 14
 		NotificationTitle.TextXAlignment = Enum.TextXAlignment.Left
 		NotificationTitle.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-		NotificationTitle.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Regular, Enum.FontStyle.Normal)
+		applyFredokaFont(NotificationTitle)
 		NotificationTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
 		NotificationTitle.BackgroundTransparency = 1
-		NotificationTitle.Size = UDim2.new(0, 180, 0, 20)
+		NotificationTitle.Size = UDim2.new(0, 150, 0, 20)
 		NotificationTitle.Text = titleText
+		NotificationTitle.TextTruncate = Enum.TextTruncate.AtEnd
 		NotificationTitle.Position = UDim2.new(0, 20, 0, 0)
 
 		local UIGradient = Instance.new("UIGradient")
@@ -207,11 +280,11 @@ return function(Context: { [string]: any })
 		CloseButton.TextColor3 = Color3.fromRGB(255, 255, 255)
 		CloseButton.TextYAlignment = Enum.TextYAlignment.Center
 		CloseButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-		CloseButton.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Regular, Enum.FontStyle.Normal)
+		applyFredokaFont(CloseButton)
 		CloseButton.BackgroundTransparency = 1
 		CloseButton.Size = UDim2.new(0, 20, 0, 20)
 		CloseButton.AnchorPoint = Vector2.new(0, 0)
-		CloseButton.Position = UDim2.new(0, 170, 0, 0)
+		CloseButton.Position = UDim2.new(0, 174, 0, 0)
 		CloseButton.Text = "x"
 
 		local NotificationDescription = Instance.new("TextLabel")
@@ -224,12 +297,12 @@ return function(Context: { [string]: any })
 		NotificationDescription.TextTransparency = 0.6
 		NotificationDescription.TextYAlignment = Enum.TextYAlignment.Top
 		NotificationDescription.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-		NotificationDescription.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Regular, Enum.FontStyle.Normal)
+		applyFredokaFont(NotificationDescription)
 		NotificationDescription.TextColor3 = Color3.fromRGB(255, 255, 255)
 		NotificationDescription.BackgroundTransparency = 1
-		NotificationDescription.Size = UDim2.new(0, 190, 0, 28)
+		NotificationDescription.Size = UDim2.new(0, 180, 0, 28)
 		NotificationDescription.Text = descText
-		NotificationDescription.Position = UDim2.new(0, 10, 0, 18)
+		NotificationDescription.Position = UDim2.new(0, 10, 0, 20)
 
 		local FrameEffect = Instance.new("Frame")
 		FrameEffect.Name = "FrameEffect"
@@ -259,6 +332,7 @@ return function(Context: { [string]: any })
 		TypeIcon.Image = iconId
 		TypeIcon.Size = UDim2.new(0, 15, 0, 15)
 		TypeIcon.BackgroundTransparency = 1
+		TypeIcon.ScaleType = Enum.ScaleType.Fit
 		TypeIcon.Position = UDim2.new(0, 3, 0, 3)
 
 		local notifData = { Frame = MainFrame, Gui = ScreenGui }
@@ -278,10 +352,12 @@ return function(Context: { [string]: any })
 			isClosing = true
 
 			if tweenBar and tweenBar.PlaybackState == Enum.PlaybackState.Playing then
-				tweenBar:Cancel()
+				pcall(function()
+					tweenBar:Cancel()
+				end)
 			end
 
-			if forcedByButton then
+			if forcedByButton and MainFrame and MainFrame.Parent then
 				local buttonTween = TweenService:Create(
 					CloseButton,
 					TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
@@ -327,12 +403,14 @@ return function(Context: { [string]: any })
 			if MainFrame and MainFrame.Parent then
 				local tweenOut = TweenService:Create(
 					MainFrame,
-					TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut),
-					{ Position = UDim2.new(1, 50, 0, MainFrame.Position.Y.Offset) }
+					TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut),
+					{ Position = UDim2.new(1, 220, 1, MainFrame.Position.Y.Offset) }
 				)
 				tweenOut:Play()
 				tweenOut.Completed:Connect(function()
-					ScreenGui:Destroy()
+					pcall(function()
+						ScreenGui:Destroy()
+					end)
 				end)
 			else
 				pcall(function()
@@ -345,24 +423,25 @@ return function(Context: { [string]: any })
 			closeUI(true)
 		end)
 
-		local targetY = 165 - ((#activeNotifications - 1) * 72.5)
+		local targetOffsetY = -24
+		MainFrame.Position = UDim2.new(1, 220, 1, targetOffsetY)
 		local tweenIn = TweenService:Create(
 			MainFrame,
-			TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut),
-			{ Position = UDim2.new(0, 550, 0, targetY) }
+			TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ Position = UDim2.new(1, -16, 1, targetOffsetY) }
 		)
 
 		tweenIn:Play()
 		updatePositions()
 
 		tweenIn.Completed:Connect(function()
-			if not isClosing and tweenBar then
+			if not isClosing and tweenBar and MainFrame and MainFrame.Parent then
 				tweenBar:Play()
 			end
 		end)
 
-		tweenBar.Completed:Connect(function()
-			if not isClosing then
+		tweenBar.Completed:Connect(function(state: Enum.PlaybackState)
+			if not isClosing and state == Enum.PlaybackState.Completed then
 				closeUI(false)
 			end
 		end)
@@ -376,11 +455,12 @@ return function(Context: { [string]: any })
 		}
 	end
 
-	local Notify = {}
+	local Notify: { [string]: any } = {}
+	local NotifyHandle: any
 
-	function Notify.Send(configOrSelf: any, maybeConfig: { [string]: any }?)
+	function Notify.Send(configOrSelf: any, maybeConfig: { [string]: any }? | string?)
 		local cfg: any = configOrSelf
-		if configOrSelf == Notify then
+		if configOrSelf == Notify or configOrSelf == NotifyHandle then
 			cfg = maybeConfig
 		end
 		if type(cfg) == "string" then
@@ -399,28 +479,40 @@ return function(Context: { [string]: any })
 		return dispatchDefaultNotify(cfg)
 	end
 
-	function Notify:Notify(config: { [string]: any } | string)
-		return Notify.Send(config)
+	function Notify.Notify(selfOrConfig: any, maybeConfig: { [string]: any }? | string?)
+		local cfg: any = selfOrConfig
+		if selfOrConfig == Notify or selfOrConfig == NotifyHandle then
+			cfg = maybeConfig
+		end
+		return Notify.Send(cfg)
 	end
 
 	function Notify.SetNotify(selfOrArg: any, maybeArg: any)
 		local arg = selfOrArg
-		if selfOrArg == Notify then
+		if selfOrArg == Notify or selfOrArg == NotifyHandle then
 			arg = maybeArg
 		end
 
 		if type(arg) == "function" then
 			customNotifyHandler = arg
-			return Notify
+			return NotifyHandle or Notify
 		elseif type(arg) == "table" then
 			if type(arg.Handler) == "function" then
 				customNotifyHandler = arg.Handler
+				return NotifyHandle or Notify
 			end
-			if type(arg.SetNotify) == "function" and arg ~= Notify then
-				customNotifyHandler = function(cfg)
-					return arg:Notify(cfg)
+			if arg ~= Notify and arg ~= NotifyHandle then
+				if type(arg.Notify) == "function" then
+					customNotifyHandler = function(cfg)
+						return arg:Notify(cfg)
+					end
+					return NotifyHandle or Notify
+				elseif type(arg.Send) == "function" then
+					customNotifyHandler = function(cfg)
+						return arg:Send(cfg)
+					end
+					return NotifyHandle or Notify
 				end
-				return Notify
 			end
 			if arg.Title ~= nil or arg.Desc ~= nil or arg.Description ~= nil then
 				return Notify.Send(arg)
@@ -430,14 +522,14 @@ return function(Context: { [string]: any })
 					defaultOptions[k] = v
 				end
 			end
-			return Notify
+			return NotifyHandle or Notify
 		elseif arg == nil then
 			customNotifyHandler = nil
-			return Notify
+			return NotifyHandle or Notify
 		end
 
 		warn("[Nocturn] SetNotify expects a function, config table, or nil")
-		return Notify
+		return NotifyHandle or Notify
 	end
 
 	function Notify.Clear()
@@ -452,7 +544,7 @@ return function(Context: { [string]: any })
 		end
 	end
 
-	local NotifyHandle = setmetatable(Notify, {
+	NotifyHandle = setmetatable(Notify, {
 		__call = function(_, config)
 			return Notify.Send(config)
 		end,

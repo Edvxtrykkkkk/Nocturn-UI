@@ -1741,15 +1741,25 @@ return function(Context: { [string]: any })
 	end
 
 	local function resolveIcon(value: any): string
+		if type(value) == "number" then
+			return "rbxassetid://" .. tostring(value)
+		end
 		if type(value) == "string" then
-			if string.sub(value, 1, 13) == "rbxassetid://" then
-				return value
+			local trimmed = string.gsub(value, "^%s*(.-)%s*$", "%1")
+			if trimmed == "" then
+				return Icon.component
 			end
-			local mapped = (Icon :: any)[value]
+			if string.sub(trimmed, 1, 13) == "rbxassetid://" or string.sub(trimmed, 1, 11) == "rbxasset://" then
+				return trimmed
+			end
+			if string.match(trimmed, "^%d+$") then
+				return "rbxassetid://" .. trimmed
+			end
+			local mapped = (Icon :: any)[trimmed]
 			if type(mapped) == "string" and mapped ~= "" then
 				return mapped
 			end
-			local kebab = toKebabCase(value)
+			local kebab = toKebabCase(trimmed)
 			local kebabMapped = (Icon :: any)[kebab]
 			if type(kebabMapped) == "string" and kebabMapped ~= "" then
 				return kebabMapped

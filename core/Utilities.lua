@@ -1,6 +1,6 @@
 -- Nocturn UI | Core Utilities Module
 return function(Context: { [string]: any })
-	local TweenService = Context.TweenService
+	local TweenService = Context.TweenService or game:GetService("TweenService")
 	local Theme = Context.Theme
 
 	local function resolveFont(primary: string, fallback: Enum.Font): Enum.Font
@@ -162,7 +162,6 @@ return function(Context: { [string]: any })
 		end
 		local okNew, shadow = pcall(Instance.new, "UIShadow")
 		if not okNew or typeof(shadow) ~= "Instance" then
-			warn("[Nocturn] UIShadow unavailable: " .. tostring(shadow))
 			return nil
 		end
 		local shadowAny: any = shadow

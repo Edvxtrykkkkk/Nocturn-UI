@@ -1,6 +1,6 @@
 -- Nocturn UI | Components Module
 return function(Context: { [string]: any })
-	local UserInputService = Context.UserInputService
+	local UserInputService = Context.UserInputService or game:GetService("UserInputService")
 	local Theme = Context.Theme
 	local Icons = Context.Icons
 	local Utilities = Context.Utilities
