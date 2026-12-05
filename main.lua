@@ -13,6 +13,7 @@ local MODULES = {
 	"core/Utilities",
 	"core/Cleanup",
 	"core/ShortcutController",
+	"core/Notify",
 	"ui/BaseUI",
 	"ui/Navigator",
 	"ui/Library",

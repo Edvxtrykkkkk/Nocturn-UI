@@ -9,6 +9,7 @@ return function(Context: { [string]: any })
 	local ShortcutController = Context.ShortcutController
 	local Navigator = Context.Navigator
 	local BaseUI = Context.BaseUI
+	local NotifyModule = Context.Notify
 
 	local create = Utilities.Create
 	local addCorner = Utilities.AddCorner
@@ -18,7 +19,27 @@ return function(Context: { [string]: any })
 
 	local Library = {}
 	Library.Icons = Icons.Table or Icons
+	Library.NotifyModule = NotifyModule
 	local hasExternalWindow = false
+
+	function Library.Notify(selfOrConfig: any, maybeConfig: { [string]: any }?)
+		local cfg = if selfOrConfig == Library then maybeConfig else selfOrConfig
+		local activeNotify = Context.Notify or NotifyModule
+		if activeNotify then
+			return activeNotify:Notify(cfg)
+		end
+		warn("[Nocturn] Notify module is not loaded")
+		return nil
+	end
+
+	function Library.SetNotify(selfOrArg: any, maybeArg: any)
+		local arg = if selfOrArg == Library then maybeArg else selfOrArg
+		local activeNotify = Context.Notify or NotifyModule
+		if activeNotify and type(activeNotify.SetNotify) == "function" then
+			return activeNotify.SetNotify(arg)
+		end
+		return Library
+	end
 
 	local function getCornerRole(idx: number, count: number): string
 		if count <= 1 then
@@ -981,6 +1002,14 @@ return function(Context: { [string]: any })
 			end
 		end
 
+		function Window:Notify(config: { [string]: any } | string)
+			return Library.Notify(config)
+		end
+
+		function Window:SetNotify(configOrHandler: any)
+			return Library.SetNotify(configOrHandler)
+		end
+
 		local cleanupCurrentWindow: any = nil
 
 		function Window:Destroy()
@@ -1203,6 +1232,34 @@ return function(Context: { [string]: any })
 				Height = 136,
 				Visible = true,
 				Callback = function() end,
+			})
+
+			local notifySection = docTab:CreateSection("Notifications")
+			notifySection:CreateButton({
+				Name = "Notify (Info)",
+				Description = "Trigger Info toast via Window:Notify",
+				Visible = true,
+				Callback = function()
+					win:Notify({
+						Title = "Nocturn Info",
+						Desc = "Connected SetNotify & Notify notification",
+						Type = "Info",
+						Duration = 4,
+					})
+				end,
+			})
+			notifySection:CreateButton({
+				Name = "Notify (Success)",
+				Description = "Trigger Success toast via Library:Notify",
+				Visible = true,
+				Callback = function()
+					Library:Notify({
+						Title = "Success",
+						Desc = "Operation completed cleanly",
+						Type = "Success",
+						Duration = 4,
+					})
+				end,
 			})
 
 			local systemSection = docTab:CreateSection("System")
