@@ -38,7 +38,7 @@ Nocturn-UI/
 │   └── Library.lua
 ├── components/
 │   └── Components.lua
-├── Example.lua
+├── LICENSE
 └── README.md
 ```
 
