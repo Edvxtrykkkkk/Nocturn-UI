@@ -1,4 +1,9 @@
--- Nocturn UI | Main Entry Point | Version 0.1 Beta
+--[[
+    Nocturn UI
+    Copyright (c) 2026 Nocturn
+    Licensed under the MIT License
+    https://github.com/Edvxtrykkkkk/Nocturn-UI
+]]
 local BASE_URL = "https://raw.githubusercontent.com/Edvxtrykkkkk/Nocturn-UI/main/"
 
 local MODULES = {
