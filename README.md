@@ -20,7 +20,7 @@ local Window = Nocturn:CreateWindow({
 })
 ```
 
-### Run Full Example (`main_example.lua`)
+### Run Full Example (`example.lua`)
 
 ```lua
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Edvxtrykkkkk/Nocturn-UI/main/example.lua"))()
